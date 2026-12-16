@@ -12,6 +12,9 @@ API=$(output ApiUrl)
 POOL=$(output UserPoolId)
 CLIENT=$(output UserPoolClientId)
 PASSWORD='Demo-password-123'
+# Override to trigger a risk alert, e.g. DEPOSIT=10000.00 AMOUNT=6000.00 at night (Sao Paulo time).
+DEPOSIT=${DEPOSIT:-100.00}
+AMOUNT=${AMOUNT:-30.00}
 
 token_for() {
   local email=$1
@@ -51,12 +54,12 @@ A=$(call "$ALICE" POST /accounts | jq -r .accountId)
 B=$(call "$BOB" POST /accounts | jq -r .accountId)
 echo "alice=$A bob=$B"
 
-echo "== alice deposits 100.00 (sandbox)"
-call "$ALICE" POST "/accounts/$A/deposits" '{"amount":"100.00"}' | jq
+echo "== alice deposits $DEPOSIT (sandbox)"
+call "$ALICE" POST "/accounts/$A/deposits" "{\"amount\":\"$DEPOSIT\"}" | jq
 
 KEY=$(uuidgen 2>/dev/null || cat /proc/sys/kernel/random/uuid 2>/dev/null || python -c 'import uuid; print(uuid.uuid4())')
-BODY="{\"fromAccountId\":\"$A\",\"toAccountId\":\"$B\",\"amount\":\"30.00\",\"description\":\"pizza\"}"
-echo "== transfer 30.00 (Idempotency-Key: $KEY)"
+BODY="{\"fromAccountId\":\"$A\",\"toAccountId\":\"$B\",\"amount\":\"$AMOUNT\",\"description\":\"pizza\"}"
+echo "== transfer $AMOUNT (Idempotency-Key: $KEY)"
 call "$ALICE" POST /transfers "$BODY" "$KEY"
 echo "== same request again: must be replayed, not charged twice"
 call "$ALICE" POST /transfers "$BODY" "$KEY"
