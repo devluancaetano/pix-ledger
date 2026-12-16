@@ -1,5 +1,7 @@
 # pix-ledger
 
+[![ci](https://github.com/devluancaetano/pix-ledger/actions/workflows/ci.yml/badge.svg)](https://github.com/devluancaetano/pix-ledger/actions/workflows/ci.yml)
+
 A serverless, Pix-style instant transfer ledger on AWS: atomic transfers, safe retries through idempotency keys, asynchronous fraud scoring and a daily reconciliation job.
 
 It was built to explore the hard parts of moving money (consistency, retries, auditability) with managed AWS services and nothing to patch or scale by hand.
@@ -56,7 +58,14 @@ Each language sits where it is the natural choice, not to show off a list.
 
 An alert fires at a score of 70 or more.
 
-**A single Java Lambda behind all routes.** It gives one SnapStart snapshot and one warm pool. The DynamoDB client is built during init so it is captured in the snapshot; UUIDs are generated per request, never during init, so restored snapshots never share random state.
+**A single Java Lambda behind all routes.** It gives one SnapStart snapshot and one warm pool. UUIDs are generated per request, never during init, so restored snapshots never share random state.
+
+**SnapStart plus priming.** SnapStart restores only what init prepared. With only the DynamoDB client built during init, the first request after a restore still loaded the SDK, Jackson and the routing code. The handler now primes itself during init with two harmless requests for an account that does not exist (they stop at a `GetItem` that finds nothing). First measurements from the CloudWatch `REPORT` lines (Java 21, 1024 MB, us-east-2):
+
+| | SnapStart only (2 cold starts) | SnapStart + priming (1 cold start) |
+|---|---|---|
+| Restore Duration | 568 to 650 ms | 685 ms |
+| First request Duration | 1,456 to 2,686 ms | 615 ms |
 
 **Cheap to run and hard to run up a bill.** Every resource is pay-per-use. API Gateway rejects invalid bodies and missing headers before a Lambda is invoked, the stage is throttled to 10 req/s, logs are kept for a week, and an optional monthly budget e-mails you at 80 % of US$ 5.
 
