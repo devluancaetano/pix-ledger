@@ -62,7 +62,7 @@ export class LedgerStack extends cdk.Stack {
 
     // ---------- Auth ----------
     const userPool = new cognito.UserPool(this, 'Users', {
-      selfSignUpEnabled: true,
+      selfSignUpEnabled: false,
       signInAliases: { email: true },
       autoVerify: { email: true },
       passwordPolicy: { minLength: 10, requireSymbols: false },
