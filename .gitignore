@@ -1,0 +1,14 @@
+# Java
+services/ledger-java/target/
+# Node / CDK
+infra/node_modules/
+infra/cdk.out/
+infra/cdk.context.json
+# Python
+__pycache__/
+.pytest_cache/
+.venv/
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
